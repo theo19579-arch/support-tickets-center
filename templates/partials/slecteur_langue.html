@@ -1,0 +1,28 @@
+
+<form
+    method="POST"
+    action="{{ url_for('changer_langue') }}"
+    class="language-selector"
+>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="destination" value="{{ request.path }}">
+
+    <label for="select-langue">Langue</label>
+
+    <select
+        id="select-langue"
+        name="langue"
+        aria-label="Choisir la langue"
+        onchange="this.form.submit()"
+    >
+        <option value="fr" {% if langue_actuelle == "fr" %}selected{% endif %}>
+            Français
+        </option>
+        <option value="en" {% if langue_actuelle == "en" %}selected{% endif %}>
+            English
+        </option>
+        <option value="es" {% if langue_actuelle == "es" %}selected{% endif %}>
+            Español
+        </option>
+    </select>
+</form>

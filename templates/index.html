@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="{{ langue_actuelle | default('fr') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>STC - Support Ticket Center</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<header>
+    <div class="header-content">
+
+        <div class="logo">
+            <img
+                src="{{ url_for('static', filename='logo-stc.png') }}"
+                alt="STC Logo"
+            >
+        </div>
+
+        <div class="identite">
+            <h1>STC <span>Support Ticket Center</span></h1>
+            <p>{{ traductions["Votre support informatique, simplifié."] }}</p>
+        </div>
+
+        <form
+            method="POST"
+            action="{{ url_for('changer_langue') }}"
+            class="language-selector"
+        >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="destination" value="{{ url_for('accueil') }}">
+
+            <select
+                name="langue"
+                aria-label="Choisir la langue"
+                onchange="this.form.submit()"
+            >
+                <option value="fr" {% if langue_actuelle == 'fr' %}selected{% endif %}>
+                    Français
+                </option>
+                <option value="en" {% if langue_actuelle == 'en' %}selected{% endif %}>
+                    English
+                </option>
+                <option value="es" {% if langue_actuelle == 'es' %}selected{% endif %}>
+                    Español
+                </option>
+            </select>
+        </form>
+
+        <a class="lien-admin" href="{{ url_for('connexion') }}">
+            {{ traductions["Espace administrateur"] }}
+        </a>
+
+    </div>
+</header>
+
+<main>
+    <section>
+
+        <h2>{{ traductions["Signaler un problème"] }}</h2>
+
+        <p class="description-section">
+            {{ traductions["Remplissez ce formulaire pour signaler un incident informatique."] }}
+        </p>
+
+        <form id="ticketForm">
+
+            <label for="titre">
+                {{ traductions["Titre du problème"] }}
+            </label>
+            <input
+                type="text"
+                id="titre"
+                name="titre"
+                maxlength="100"
+                required
+            >
+
+            <label for="email">
+                {{ traductions["Adresse e-mail"] }}
+            </label>
+            <input
+                type="email"
+                id="email"
+                name="email"
+                maxlength="254"
+                placeholder="exemple@email.com"
+                required
+            >
+
+            <label for="description">
+                {{ traductions["Description"] }}
+            </label>
+            <textarea
+                id="description"
+                name="description"
+                required
+            ></textarea>
+
+            <label for="categorie">
+                {{ traductions["Catégorie"] }}
+            </label>
+            <select id="categorie" name="categorie" required>
+                <option value="poste">{{ traductions["Poste informatique"] }}</option>
+                <option value="réseau">{{ traductions["Réseau"] }}</option>
+                <option value="logiciel">{{ traductions["Logiciel"] }}</option>
+                <option value="imprimante">{{ traductions["Imprimante"] }}</option>
+                <option value="messagerie">{{ traductions["Messagerie"] }}</option>
+                <option value="téléphonie">{{ traductions["Téléphonie"] }}</option>
+                <option value="périphériques">{{ traductions["Périphériques"] }}</option>
+                <option value="sécurité informatique">{{ traductions["Sécurité informatique"] }}</option>
+                <option value="comptes et accès">{{ traductions["Comptes et accès"] }}</option>
+                <option value="serveur">{{ traductions["Serveur"] }}</option>
+                <option value="sauvegarde">{{ traductions["Sauvegarde"] }}</option>
+                <option value="autre">{{ traductions["Autre"] }}</option>
+            </select>
+
+            <label for="priorite">
+                {{ traductions["Priorité"] }}
+            </label>
+            <select id="priorite" name="priorite" required>
+                <option value="basse">{{ traductions["Basse"] }}</option>
+                <option value="normale" selected>{{ traductions["Normale"] }}</option>
+                <option value="haute">{{ traductions["Haute"] }}</option>
+            </select>
+
+            <button type="submit" class="bouton-creer">
+                {{ traductions["Créer le ticket"] }}
+            </button>
+
+        </form>
+
+        <p id="message" aria-live="polite"></p>
+
+    </section>
+</main>
+
+<footer>
+    STC — Support Ticket Center ·
+    {{ traductions["Votre support informatique, simplifié."] }}
+</footer>
+
+<script>
+const csrfToken = {{ csrf_token | tojson }};
+const traductions = {{ traductions | tojson }};
+
+document.getElementById("ticketForm").addEventListener("submit", async evenement => {
+    evenement.preventDefault();
+
+    const formulaire = evenement.target;
+    const message = document.getElementById("message");
+
+    const donnees = {
+        titre: document.getElementById("titre").value,
+        email: document.getElementById("email").value,
+        description: document.getElementById("description").value,
+        categorie: document.getElementById("categorie").value,
+        priorite: document.getElementById("priorite").value
+    };
+
+    message.textContent = "";
+    message.className = "";
+
+    try {
+        const reponse = await fetch("/api/tickets", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": csrfToken
+            },
+            body: JSON.stringify(donnees)
+        });
+
+        const resultat = await reponse.json();
+
+        if (!reponse.ok) {
+            const erreurs = resultat.erreurs
+                ? Object.values(resultat.erreurs).join(" ")
+                : resultat.erreur;
+
+            message.textContent = erreurs || traductions["Erreur de connexion au serveur."];
+            message.className = "message-erreur";
+            return;
+        }
+
+        message.textContent = traductions["Ticket créé avec succès !"];
+        message.className = "message-succes";
+
+        formulaire.reset();
+
+    } catch (erreur) {
+        message.textContent = traductions["Erreur de connexion au serveur."];
+        message.className = "message-erreur";
+    }
+});
+</script>
+
+</body>
+</html>

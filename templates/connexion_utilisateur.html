@@ -1,0 +1,26 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="0;url={{ url_for('connexion') }}">
+    <title>Connexion | STC</title>
+    <form action="{{ url_for('deconnexion') }}" method="POST">
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="{{ csrf_token }}"
+    >
+
+    <button type="submit" class="btn-deconnexion">
+        ↪ Déconnexion
+    </button>
+</form>
+</head>
+<body>
+    <p>
+        Redirection vers la
+        <a href="{{ url_for('connexion') }}">page de connexion STC</a>.
+    </p>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="{{ langue }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ traductions["Initialisation"] }} - IT Support</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header>
+    <div class="header-content">
+        <div class="logo">IT</div>
+
+        <div>
+            <h1>IT Support</h1>
+            <p>{{ traductions["Création du super-administrateur"] }}</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('changer_langue') }}" class="language-selector">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <select name="langue" aria-label="Language" onchange="this.form.submit()">
+                <option value="fr" {% if langue == "fr" %}selected{% endif %}>Français</option>
+                <option value="en" {% if langue == "en" %}selected{% endif %}>English</option>
+                <option value="es" {% if langue == "es" %}selected{% endif %}>Español</option>
+            </select>
+        </form>
+    </div>
+</header>
+
+<main>
+    <section>
+        <h2>{{ traductions["Créer le super-administrateur"] }}</h2>
+
+        {% for categorie, texte in get_flashed_messages(with_categories=true) %}
+            <p class="message-{{ categorie }}" role="alert">
+                {{ traductions.get(texte, texte) }}
+            </p>
+        {% endfor %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <label for="identifiant">{{ traductions["Identifiant"] }}</label>
+            <input id="identifiant" name="identifiant" required>
+
+            <label for="mot_de_passe">{{ traductions["Mot de passe"] }}</label>
+            <input
+                id="mot_de_passe"
+                type="password"
+                name="mot_de_passe"
+                minlength="10"
+                required
+            >
+
+            <label for="confirmation">{{ traductions["Confirmer le mot de passe"] }}</label>
+            <input
+                id="confirmation"
+                type="password"
+                name="confirmation"
+                minlength="10"
+                required
+            >
+
+            <button type="submit" class="bouton-creer">
+                {{ traductions["Créer le super-administrateur"] }}
+            </button>
+        </form>
+    </section>
+</main>
+
+</body>
+</html>

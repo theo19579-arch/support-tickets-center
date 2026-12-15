@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="{{ langue_actuelle | default('fr') }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Connexion | STC</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+{% set espace_admin = request.args.get('espace') == 'admin' %}
+
+{% if langue_actuelle == "en" %}
+    {% set titre = "Administrator sign in" if espace_admin else "Sign in" %}
+    {% set intro = "Access the administrator area." if espace_admin else "Access your STC account." %}
+    {% set identifiant = "Username" %}
+    {% set mot_de_passe = "Password" %}
+    {% set bouton = "Sign in" %}
+    {% set inscription = "Don't have an account? Sign up" %}
+    {% set oubli = "Forgot your password?" %}
+    {% set espace = "User sign in" if espace_admin else "Administrator area" %}
+    {% set footer = "Your IT support, made simple." %}
+
+{% elif langue_actuelle == "es" %}
+    {% set titre = "Acceso de administrador" if espace_admin else "Iniciar sesión" %}
+    {% set intro = "Accede al área de administración." if espace_admin else "Accede a tu cuenta STC." %}
+    {% set identifiant = "Nombre de usuario" %}
+    {% set mot_de_passe = "Contraseña" %}
+    {% set bouton = "Iniciar sesión" %}
+    {% set inscription = "¿No tienes cuenta? Regístrate" %}
+    {% set oubli = "¿Olvidaste tu contraseña?" %}
+    {% set espace = "Acceso de usuario" if espace_admin else "Área de administración" %}
+    {% set footer = "Tu soporte informático, simplificado." %}
+
+{% else %}
+    {% set titre = "Connexion administrateur" if espace_admin else "Connexion" %}
+    {% set intro = "Accédez à votre espace administrateur." if espace_admin else "Accédez à votre espace STC." %}
+    {% set identifiant = "Identifiant" %}
+    {% set mot_de_passe = "Mot de passe" %}
+    {% set bouton = "Se connecter" %}
+    {% set inscription = "Pas encore de compte ? S'inscrire" %}
+    {% set oubli = "Mot de passe oublié ?" %}
+    {% set espace = "Connexion utilisateur" if espace_admin else "Espace administrateur" %}
+    {% set footer = "Votre support informatique, simplifié." %}
+{% endif %}
+
+<main class="auth-container">
+
+    <section class="auth-card">
+
+        <div class="auth-logo">
+            <img
+                src="{{ url_for('static', filename='logo-stc.png') }}"
+                alt="Logo Support Ticket Center"
+            >
+        </div>
+
+        <h1>{{ titre }}</h1>
+        <p>{{ intro }}</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for categorie, message in messages %}
+                <div class="message {{ categorie }}" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('connexion') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+
+            <label for="identifiant">{{ identifiant }}</label>
+
+            <input
+                type="text"
+                id="identifiant"
+                name="identifiant"
+                placeholder="{{ identifiant }}"
+                autocomplete="username"
+                required
+            >
+
+            <label for="mot_de_passe">{{ mot_de_passe }}</label>
+
+            <input
+                type="password"
+                id="mot_de_passe"
+                name="mot_de_passe"
+                placeholder="{{ mot_de_passe }}"
+                autocomplete="current-password"
+                required
+            >
+
+            <button type="submit">{{ bouton }}</button>
+
+        </form>
+
+        <div class="auth-links">
+
+            {% if not espace_admin %}
+
+                <a href="{{ url_for('inscription') }}">
+                    {{ inscription }}
+                </a>
+
+                <a href="{{ url_for('mot_de_passe_oublie') }}">
+                    {{ oubli }}
+                </a>
+
+            {% endif %}
+
+            <a href="{{ url_for('connexion') }}?espace={{ 'utilisateur' if espace_admin else 'admin' }}">
+                {{ espace }}
+            </a>
+
+        </div>
+
+        <div class="auth-footer">
+
+            <form method="POST"
+                  action="{{ url_for('changer_langue') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token }}">
+
+                <input type="hidden"
+                       name="destination"
+                       value="{{ request.full_path.rstrip('?') }}">
+
+                <select name="langue"
+                        aria-label="Choisir la langue"
+                        onchange="this.form.submit()">
+
+                    <option value="fr"
+                        {% if langue_actuelle == "fr" %}selected{% endif %}>
+                        Français
+                    </option>
+
+                    <option value="en"
+                        {% if langue_actuelle == "en" %}selected{% endif %}>
+                        English
+                    </option>
+
+                    <option value="es"
+                        {% if langue_actuelle == "es" %}selected{% endif %}>
+                        Español
+                    </option>
+
+                </select>
+            </form>
+
+            <p>{{ footer }}</p>
+
+        </div>
+
+    </section>
+
+</main>
+
+</body>
+</html>

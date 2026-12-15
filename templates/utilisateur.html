@@ -1,0 +1,187 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Mon espace | STC</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .user-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .btn-deconnexion {
+            display: inline-block;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: background-color 0.3s;
+        }
+
+        .btn-deconnexion:hover {
+            background-color: #b02a37;
+        }
+
+        .profile-information {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+
+        .ticket-card {
+            padding: 18px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            text-align: left;
+        }
+
+        .ticket-card h3 {
+            margin-top: 0;
+        }
+
+        .empty-state {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .logout-bottom {
+            margin-top: 30px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="auth-container">
+
+        <section class="auth-card auth-card-large">
+
+            <!-- EN-TÊTE -->
+            <header class="user-header">
+
+                <div class="auth-logo">
+                    STC
+                </div>
+
+                <!-- BOUTON DE DÉCONNEXION -->
+                <form method="POST"
+                      action="{{ url_for('deconnexion') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token }}">
+
+                    <button type="submit"
+                            class="btn-deconnexion">
+                        ↪ Déconnexion
+                    </button>
+
+                </form>
+
+            </header>
+
+            <h1>Mon espace personnel</h1>
+
+            <!-- INFORMATIONS UTILISATEUR -->
+            <div class="profile-information">
+
+                <p>
+                    <strong>Identifiant :</strong>
+                    {{ utilisateur.identifiant }}
+                </p>
+
+                <p>
+                    <strong>E-mail :</strong>
+                    {{ utilisateur.email }}
+                </p>
+
+            </div>
+
+            <!-- HISTORIQUE DES TICKETS -->
+            <h2>Mes tickets</h2>
+
+            {% if tickets %}
+
+                {% for ticket in tickets %}
+
+                    <article class="ticket-card">
+
+                        <h3>{{ ticket.titre }}</h3>
+
+                        <p>{{ ticket.description }}</p>
+
+                        <p>
+                            <strong>Catégorie :</strong>
+                            {{ ticket.categorie }}
+                        </p>
+
+                        <p>
+                            <strong>Priorité :</strong>
+                            {{ ticket.priorite }}
+                        </p>
+
+                        <p>
+                            <strong>Statut :</strong>
+                            {{ ticket.statut }}
+                        </p>
+
+                        <p>
+                            <strong>Date :</strong>
+                            {{ ticket.date_creation }}
+                        </p>
+
+                    </article>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p class="empty-state">
+                    Aucun ticket associé à votre compte.
+                </p>
+
+            {% endif %}
+
+            <!-- DEUXIÈME BOUTON DE DÉCONNEXION -->
+            <div class="logout-bottom">
+
+                <form method="POST"
+                      action="{{ url_for('deconnexion') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token }}">
+
+                    <button type="submit"
+                            class="btn-deconnexion">
+                        ↪ Se déconnecter
+                    </button>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

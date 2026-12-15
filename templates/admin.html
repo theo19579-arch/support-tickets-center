@@ -1,0 +1,335 @@
+
+<!DOCTYPE html>
+<html lang="{{ langue_actuelle | default('fr') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>STC - Administration</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <script>
+        window.STC_LANGUE = {{ langue_actuelle | default('fr') | tojson }};
+        window.STC_TRADUCTIONS = {{ traductions | default({}) | tojson }};
+    </script>
+
+    <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
+</head>
+
+<body>
+
+<header>
+    <div class="header-content">
+
+        <div class="logo">
+            <img src="{{ url_for('static', filename='logo-stc.png') }}" alt="Logo STC">
+        </div>
+
+        <div class="identite">
+            <h1>STC <span>Support Ticket Center</span></h1>
+            <p data-i18n="admin_subtitle">Espace administrateur · Gestion des incidents</p>
+        </div>
+
+        <!-- Boutons de droite : langue et déconnexion -->
+        <div class="actions-header">
+
+            <form method="POST" action="{{ url_for('changer_langue') }}" class="language-selector">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="destination" value="{{ request.path }}">
+
+                <select name="langue" aria-label="Changer de langue" onchange="this.form.submit()">
+                    <option value="fr" {% if langue_actuelle == 'fr' %}selected{% endif %}>Français</option>
+                    <option value="en" {% if langue_actuelle == 'en' %}selected{% endif %}>English</option>
+                    <option value="es" {% if langue_actuelle == 'es' %}selected{% endif %}>Español</option>
+                </select>
+            </form>
+
+            <form method="POST" action="{{ url_for('deconnexion') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" data-i18n="logout">Déconnexion</button>
+            </form>
+
+        </div>
+
+    </div>
+</header>
+
+<main>
+
+    <nav class="navigation">
+        <button class="onglet actif" data-onglet="tickets" type="button" data-i18n="ticket_management">
+            Gestion des tickets
+        </button>
+
+        <button class="onglet" id="ouvrirCreationTicket" type="button" data-i18n="create_ticket">
+            Créer un ticket
+        </button>
+
+        <button class="onglet" data-onglet="statistiques" type="button" data-i18n="statistics">
+            Statistiques
+        </button>
+
+        <button class="onglet" data-onglet="compte" type="button" data-i18n="my_account">
+            Mon compte
+        </button>
+    </nav>
+
+    <p id="message" aria-live="polite"></p>
+
+    <div id="pageTickets">
+        <section>
+            <h2 data-i18n="ticket_management">Gestion des tickets</h2>
+
+            <input
+                type="text"
+                id="rechercheTicket"
+                placeholder="Rechercher un ticket..."
+                data-i18n-placeholder="search_ticket"
+            >
+
+            <h3 data-i18n="filter_status">Filtrer par statut</h3>
+
+            <div class="filtres-tickets">
+                <button class="bouton-filtre actif" data-statut="tous" data-i18n="all">Tous</button>
+                <button class="bouton-filtre" data-statut="ouvert" data-i18n="open">Ouverts</button>
+                <button class="bouton-filtre" data-statut="en cours" data-i18n="in_progress">En cours</button>
+                <button class="bouton-filtre" data-statut="résolu" data-i18n="resolved">Résolus</button>
+            </div>
+
+            <h3 data-i18n="filter_priority">Filtrer par priorité</h3>
+
+            <div class="filtres-priorite">
+                <button class="bouton-priorite actif" data-priorite="toutes" data-i18n="all_feminine">Toutes</button>
+                <button class="bouton-priorite" data-priorite="basse" data-i18n="low">Basse</button>
+                <button class="bouton-priorite" data-priorite="normale" data-i18n="normal">Normale</button>
+                <button class="bouton-priorite" data-priorite="haute" data-i18n="high">Haute</button>
+            </div>
+
+            <h3 data-i18n="sort_priority">Trier par priorité</h3>
+
+            <select id="triPriorite">
+                <option value="aucun" data-i18n="default_order">Ordre par défaut</option>
+                <option value="decroissant" data-i18n="high_to_low">Haute à basse</option>
+                <option value="croissant" data-i18n="low_to_high">Basse à haute</option>
+            </select>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th data-i18n="title">Titre</th>
+                            <th data-i18n="category">Catégorie</th>
+                            <th data-i18n="priority">Priorité</th>
+                            <th data-i18n="status">Statut</th>
+                            <th data-i18n="date">Date</th>
+                            <th data-i18n="edit">Modifier</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listeTickets"></tbody>
+                </table>
+            </div>
+
+            <p id="aucunTicket" data-i18n="no_tickets">Aucun ticket enregistré.</p>
+            <p id="aucunResultatRecherche" data-i18n="no_results">Aucun résultat.</p>
+        </section>
+    </div>
+
+    <div id="pageStatistiques" hidden>
+        <section>
+            <h2 data-i18n="ticket_statistics">Statistiques des tickets</h2>
+            <p>
+                <span data-i18n="total_tickets">Nombre total de tickets :</span>
+                <strong id="totalTickets">0</strong>
+            </p>
+        </section>
+
+        <section>
+            <h2 data-i18n="tickets_by_status">Tickets par statut</h2>
+            <div id="statistiquesStatut" class="statistiques-grille"></div>
+        </section>
+
+        <section>
+            <h2 data-i18n="tickets_by_category">Tickets par catégorie</h2>
+            <div id="statistiquesCategorie" class="statistiques-grille"></div>
+        </section>
+    </div>
+
+    <div id="pageCompte" hidden>
+        <section>
+            <h2 data-i18n="my_account">Mon compte</h2>
+
+            <p>
+                <span data-i18n="username">Identifiant :</span>
+                {{ session.get('identifiant') }}
+            </p>
+
+            <p>
+                <span data-i18n="role">Rôle :</span>
+                <span id="roleUtilisateur">{{ session.get('role') }}</span>
+            </p>
+
+            <h3 data-i18n="change_password">Changer mon mot de passe</h3>
+
+            <form id="motDePasseForm">
+                <label for="ancienMotDePasse" data-i18n="current_password">Ancien mot de passe</label>
+                <input type="password" id="ancienMotDePasse" required>
+
+                <label for="nouveauMotDePassePersonnel" data-i18n="new_password">Nouveau mot de passe</label>
+                <input type="password" id="nouveauMotDePassePersonnel" minlength="10" required>
+
+                <label for="confirmationMotDePasse" data-i18n="confirm_new_password">
+                    Confirmer le nouveau mot de passe
+                </label>
+                <input type="password" id="confirmationMotDePasse" minlength="10" required>
+
+                <button type="submit" class="bouton-creer" data-i18n="change_my_password">
+                    Modifier mon mot de passe
+                </button>
+            </form>
+        </section>
+
+        {% if session.get('role') == 'super_admin' %}
+        <section>
+            <h2 data-i18n="administrator_management">Gestion des administrateurs</h2>
+
+            <h3 data-i18n="create_administrator">Créer un administrateur</h3>
+
+            <form id="adminForm">
+                <label for="nouvelIdentifiant" data-i18n="username">Identifiant</label>
+                <input type="text" id="nouvelIdentifiant" required>
+
+                <label for="nouveauMotDePasse" data-i18n="password">Mot de passe</label>
+                <input type="password" id="nouveauMotDePasse" minlength="10" required>
+
+                <button type="submit" class="bouton-creer" data-i18n="create_account">
+                    Créer le compte
+                </button>
+            </form>
+
+            <h3 data-i18n="secondary_administrators">Administrateurs secondaires</h3>
+            <div id="listeAdmins"></div>
+
+            <p id="aucunAdmin" data-i18n="no_secondary_admin">
+                Aucun administrateur secondaire enregistré.
+            </p>
+        </section>
+        {% endif %}
+    </div>
+
+</main>
+
+<div
+    id="fenetreCreationTicket"
+    class="modal-creation-ticket"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titreCreationTicket"
+    hidden
+>
+    <div class="modal-creation-contenu">
+
+        <button
+            type="button"
+            id="fermerCreationTicket"
+            class="fermer-modal"
+            aria-label="Fermer la fenêtre"
+            data-i18n-aria-label="close_window"
+        >&times;</button>
+
+        <h2 id="titreCreationTicket" data-i18n="create_ticket">Créer un ticket</h2>
+
+        <form id="ticketForm">
+
+            <label for="titre" data-i18n="problem_title">Titre du problème</label>
+            <input type="text" id="titre" maxlength="100" required>
+
+            <label for="email" data-i18n="email_address">Adresse e-mail</label>
+            <input type="email" id="email" maxlength="254" placeholder="exemple@email.com" required>
+
+            <label for="description" data-i18n="description">Description</label>
+            <textarea id="description" required></textarea>
+
+            <label for="categorie" data-i18n="category">Catégorie</label>
+            <select id="categorie" required>
+                <option value="poste" data-i18n="computer">Poste informatique</option>
+                <option value="réseau" data-i18n="network">Réseau</option>
+                <option value="logiciel" data-i18n="software">Logiciel</option>
+                <option value="imprimante" data-i18n="printer">Imprimante</option>
+                <option value="messagerie" data-i18n="email_system">Messagerie</option>
+                <option value="téléphonie" data-i18n="telephony">Téléphonie</option>
+                <option value="périphériques" data-i18n="peripherals">Périphériques</option>
+                <option value="sécurité informatique" data-i18n="it_security">Sécurité informatique</option>
+                <option value="comptes et accès" data-i18n="accounts_access">Comptes et accès</option>
+                <option value="serveur" data-i18n="server">Serveur</option>
+                <option value="sauvegarde" data-i18n="backup">Sauvegarde</option>
+                <option value="autre" data-i18n="other">Autre</option>
+            </select>
+
+            <label for="priorite" data-i18n="priority">Priorité</label>
+            <select id="priorite" required>
+                <option value="basse" data-i18n="low">Basse</option>
+                <option value="normale" selected data-i18n="normal">Normale</option>
+                <option value="haute" data-i18n="high">Haute</option>
+            </select>
+
+            <div class="actions-creation">
+                <button type="button" id="annulerCreationTicket" class="bouton-annuler" data-i18n="cancel">
+                    Annuler
+                </button>
+
+                <button type="submit" class="bouton-creer" data-i18n="create_ticket">
+                    Créer le ticket
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<div
+    id="fenetreTicket"
+    class="modal-ticket"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titreModalTicket"
+    hidden
+>
+    <div class="modal-ticket-contenu">
+
+        <button
+            type="button"
+            id="fermerTicket"
+            class="fermer-modal"
+            aria-label="Fermer la fenêtre"
+            data-i18n-aria-label="close_window"
+        >&times;</button>
+
+        <h2 id="titreModalTicket" data-i18n="ticket_details">Détails du ticket</h2>
+
+        <div class="detail-ticket">
+            <p><strong data-i18n="number">Numéro :</strong> <span id="detailId"></span></p>
+            <p><strong data-i18n="title">Titre :</strong> <span id="detailTitre"></span></p>
+            <p><strong data-i18n="email_address">Adresse e-mail :</strong> <span id="detailEmail"></span></p>
+
+            <div class="description-ticket">
+                <strong data-i18n="description">Description :</strong>
+                <p id="detailDescription"></p>
+            </div>
+
+            <p><strong data-i18n="category">Catégorie :</strong> <span id="detailCategorie"></span></p>
+            <p><strong data-i18n="priority">Priorité :</strong> <span id="detailPriorite"></span></p>
+            <p><strong data-i18n="status">Statut :</strong> <span id="detailStatut"></span></p>
+            <p><strong data-i18n="creation_date">Date de création :</strong> <span id="detailDate"></span></p>
+        </div>
+
+    </div>
+</div>
+
+<footer data-i18n="footer">
+    STC — Support Ticket Center · Votre support informatique, simplifié.
+</footer>
+
+</body>
+</html>
