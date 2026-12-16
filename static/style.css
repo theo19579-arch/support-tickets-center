@@ -2047,27 +2047,30 @@ a:focus-visible {
 .btn-deconnexion:hover {
     background-color: #b02a37;
 }
-
-/* =========================================================
-   INTERACTION AVEC LES TICKETS ADMIN
-========================================================= */
-
+/* Animation au survol des tickets dans l'espace admin */
 #listeTickets tr.ticket-cliquable {
     cursor: pointer;
-    transition: background-color 0.2s ease,
-                box-shadow 0.2s ease;
+    transition:
+        background-color 0.25s ease,
+        transform 0.2s ease,
+        box-shadow 0.25s ease;
 }
 
+/* Quand la souris passe sur un ticket */
 #listeTickets tr.ticket-cliquable:hover {
-    background-color: rgba(52, 120, 246, 0.15);
+    background-color: rgba(52, 120, 246, 0.13);
+    transform: translateY(-2px);
     box-shadow: inset 3px 0 0 #3478f6;
 }
 
-#listeTickets tr.ticket-cliquable:focus {
-    outline: 2px solid #3478f6;
-    outline-offset: -2px;
+/* Petit effet quand on clique */
+#listeTickets tr.ticket-cliquable:active {
+    transform: scale(0.995);
+    background-color: rgba(52, 120, 246, 0.22);
 }
 
-#listeTickets tr.ticket-cliquable:active {
-    background-color: rgba(52, 120, 246, 0.25);
+/* Indication au clavier */
+#listeTickets tr.ticket-cliquable:focus-visible {
+    outline: 2px solid #3478f6;
+    outline-offset: -2px;
 }
