@@ -19,7 +19,7 @@ from email_utils import envoyer_mail_reinitialisation
 
 # =========================================================
 # CONFIGURATION
-# =========================================================
+# =========================================1================
 
 app = Flask(__name__)
 
@@ -946,9 +946,16 @@ def utilisateur():
             session.clear()
             return redirect(url_for("connexion"))
 
+        tickets = connexion_db.execute("""
+            SELECT * FROM tickets
+            WHERE utilisateur_id = ?
+            ORDER BY id DESC
+        """, (session["utilisateur_id"],)).fetchall()
+
         return render_template(
             "utilisateur.html",
-            utilisateur=utilisateur_connecte
+            utilisateur=utilisateur_connecte,
+            tickets=tickets
         )
     finally:
         connexion_db.close()
