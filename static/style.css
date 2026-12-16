@@ -2047,3 +2047,27 @@ a:focus-visible {
 .btn-deconnexion:hover {
     background-color: #b02a37;
 }
+
+/* =========================================================
+   INTERACTION AVEC LES TICKETS ADMIN
+========================================================= */
+
+#listeTickets tr.ticket-cliquable {
+    cursor: pointer;
+    transition: background-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+#listeTickets tr.ticket-cliquable:hover {
+    background-color: rgba(52, 120, 246, 0.15);
+    box-shadow: inset 3px 0 0 #3478f6;
+}
+
+#listeTickets tr.ticket-cliquable:focus {
+    outline: 2px solid #3478f6;
+    outline-offset: -2px;
+}
+
+#listeTickets tr.ticket-cliquable:active {
+    background-color: rgba(52, 120, 246, 0.25);
+}
