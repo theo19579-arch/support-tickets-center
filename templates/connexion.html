@@ -14,39 +14,34 @@
 
 <body>
 
-{% set espace_admin = request.args.get('espace') == 'admin' %}
-
 {% if langue_actuelle == "en" %}
-    {% set titre = "Administrator sign in" if espace_admin else "Sign in" %}
-    {% set intro = "Access the administrator area." if espace_admin else "Access your STC account." %}
+    {% set titre = "Sign in" %}
+    {% set intro = "Access your STC account." %}
     {% set identifiant = "Username" %}
     {% set mot_de_passe = "Password" %}
     {% set bouton = "Sign in" %}
     {% set inscription = "Don't have an account? Sign up" %}
     {% set oubli = "Forgot your password?" %}
-    {% set espace = "User sign in" if espace_admin else "Administrator area" %}
     {% set footer = "Your IT support, made simple." %}
 
 {% elif langue_actuelle == "es" %}
-    {% set titre = "Acceso de administrador" if espace_admin else "Iniciar sesión" %}
-    {% set intro = "Accede al área de administración." if espace_admin else "Accede a tu cuenta STC." %}
+    {% set titre = "Iniciar sesión" %}
+    {% set intro = "Accede a tu cuenta STC." %}
     {% set identifiant = "Nombre de usuario" %}
     {% set mot_de_passe = "Contraseña" %}
     {% set bouton = "Iniciar sesión" %}
     {% set inscription = "¿No tienes cuenta? Regístrate" %}
     {% set oubli = "¿Olvidaste tu contraseña?" %}
-    {% set espace = "Acceso de usuario" if espace_admin else "Área de administración" %}
     {% set footer = "Tu soporte informático, simplificado." %}
 
 {% else %}
-    {% set titre = "Connexion administrateur" if espace_admin else "Connexion" %}
-    {% set intro = "Accédez à votre espace administrateur." if espace_admin else "Accédez à votre espace STC." %}
+    {% set titre = "Connexion" %}
+    {% set intro = "Accédez à votre espace STC." %}
     {% set identifiant = "Identifiant" %}
     {% set mot_de_passe = "Mot de passe" %}
     {% set bouton = "Se connecter" %}
     {% set inscription = "Pas encore de compte ? S'inscrire" %}
     {% set oubli = "Mot de passe oublié ?" %}
-    {% set espace = "Connexion utilisateur" if espace_admin else "Espace administrateur" %}
     {% set footer = "Votre support informatique, simplifié." %}
 {% endif %}
 
@@ -106,20 +101,12 @@
 
         <div class="auth-links">
 
-            {% if not espace_admin %}
+            <a href="{{ url_for('inscription') }}">
+                {{ inscription }}
+            </a>
 
-                <a href="{{ url_for('inscription') }}">
-                    {{ inscription }}
-                </a>
-
-                <a href="{{ url_for('mot_de_passe_oublie') }}">
-                    {{ oubli }}
-                </a>
-
-            {% endif %}
-
-            <a href="{{ url_for('connexion') }}?espace={{ 'utilisateur' if espace_admin else 'admin' }}">
-                {{ espace }}
+            <a href="{{ url_for('mot_de_passe_oublie') }}">
+                {{ oubli }}
             </a>
 
         </div>
@@ -137,7 +124,10 @@
                        name="destination"
                        value="{{ request.full_path.rstrip('?') }}">
 
+                <label for="langue">Langue / Language / Idioma</label>
+
                 <select name="langue"
+                        id="langue"
                         aria-label="Choisir la langue"
                         onchange="this.form.submit()">
 
@@ -157,6 +147,7 @@
                     </option>
 
                 </select>
+
             </form>
 
             <p>{{ footer }}</p>

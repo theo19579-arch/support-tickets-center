@@ -1,3 +1,4 @@
+
 from flask import (
     Flask, render_template, request, jsonify,
     redirect, url_for, session, flash
@@ -13,22 +14,28 @@ import re
 import hashlib
 
 from database import obtenir_connexion, creer_tables
+from email_utils import envoyer_mail_reinitialisation
 
+
+# =========================================================
+# CONFIGURATION
+# =========================================================
 
 app = Flask(__name__)
 
+# Adresse publique HTTPS en production ; laisser vide en développement local.
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
+
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
+
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    # Active cette option uniquement lorsque ton site utilise HTTPS.
     SESSION_COOKIE_SECURE=os.environ.get("HTTPS_ONLY", "0") == "1"
 )
 
 if not app.config["SECRET_KEY"]:
-    raise RuntimeError(
-        "Définis une variable d'environnement SECRET_KEY avant de lancer l'application."
-    )
+    raise RuntimeError("Définis la variable d'environnement SECRET_KEY.")
 
 creer_tables()
 
@@ -111,7 +118,11 @@ TRADUCTIONS = {
         "Identifiant ou mot de passe incorrect.": "Identifiant ou mot de passe incorrect.",
         "Vous êtes déconnecté.": "Vous êtes déconnecté.",
         "Compte créé avec succès. Vous pouvez vous connecter.": "Compte créé avec succès. Vous pouvez vous connecter.",
-        "Une demande de réinitialisation a été prise en compte si le compte existe.": "Une demande de réinitialisation a été prise en compte si le compte existe."
+        "Une demande de réinitialisation a été prise en compte si le compte existe.": "Une demande de réinitialisation a été prise en compte si le compte existe.",
+        "Bienvenue": "Bienvenue",
+        "Choisir la langue": "Choisir la langue",
+        "Déconnexion": "Déconnexion",
+        "Changer la langue": "Changer la langue",
     },
 
     "en": {
@@ -181,7 +192,11 @@ TRADUCTIONS = {
         "Identifiant ou mot de passe incorrect.": "Incorrect username or password.",
         "Vous êtes déconnecté.": "You have been logged out.",
         "Compte créé avec succès. Vous pouvez vous connecter.": "Account created successfully. You can now log in.",
-        "Une demande de réinitialisation a été prise en compte si le compte existe.": "A reset request has been received if the account exists."
+        "Une demande de réinitialisation a été prise en compte si le compte existe.": "A reset request has been received if the account exists.",
+        "Bienvenue": "Welcome",
+        "Choisir la langue": "Choose language",
+        "Déconnexion": "Log out",
+        "Changer la langue": "Change language",
     },
 
     "es": {
@@ -212,7 +227,7 @@ TRADUCTIONS = {
         "Créer le ticket": "Crear ticket",
         "Ticket créé avec succès !": "¡Ticket creado correctamente!",
         "Erreur de connexion au serveur.": "Error de conexión con el servidor.",
-        "Jeton de seguridad invalide.": "Token de seguridad no válido.",
+        "Jeton de sécurité invalide.": "Token de seguridad no válido.",
         "Votre session a expiré. Réessayez.": "Tu sesión ha caducado. Inténtalo de nuevo.",
         "Connexion requise.": "Se requiere iniciar sesión.",
         "Votre compte n'existe plus.": "Tu cuenta ya no existe.",
@@ -251,32 +266,35 @@ TRADUCTIONS = {
         "Identifiant ou mot de passe incorrect.": "Nombre de usuario o contraseña incorrectos.",
         "Vous êtes déconnecté.": "Has cerrado sesión.",
         "Compte créé avec succès. Vous pouvez vous connecter.": "Cuenta creada correctamente. Ya puedes iniciar sesión.",
-        "Une demande de réinitialisation a été prise en compte si le compte existe.": "Se ha recibido una solicitud si la cuenta existe."
+        "Une demande de réinitialisation a été prise en compte si le compte existe.": "Se ha recibido una solicitud si la cuenta existe.",
+        "Bienvenue": "Bienvenido/a",
+        "Choisir la langue": "Elegir idioma",
+        "Déconnexion": "Cerrar sesión",
+        "Changer la langue": "Cambiar idioma",
     }
 }
 
 
 def traduire(texte):
     langue = session.get("langue", "fr")
-    dictionnaire = TRADUCTIONS.get(langue, TRADUCTIONS["fr"])
-    return dictionnaire.get(texte, texte)
+    return TRADUCTIONS.get(langue, TRADUCTIONS["fr"]).get(texte, texte)
 
 
 @app.before_request
 def definir_langue():
-    langue = session.get("langue", "fr")
-    if langue not in LANGUES:
+    if session.get("langue", "fr") not in LANGUES:
         session["langue"] = "fr"
 
 
 @app.route("/changer-langue", methods=["POST"])
 def changer_langue():
-    langue = request.form.get("langue", "fr")
-    if langue in LANGUES:
-        session["langue"] = langue
+    langue = request.form.get("langue", "fr").strip().lower()
+    if langue not in LANGUES:
+        langue = "fr"
 
-    # Autorise uniquement les chemins internes connus. On conserve
-    # seulement le paramètre "espace" autorisé sur la page de connexion.
+    session["langue"] = langue
+    session.modified = True
+
     destination = request.form.get("destination", "")
     morceaux = urlsplit(destination)
 
@@ -291,7 +309,11 @@ def changer_langue():
         url_for("mot_de_passe_oublie")
     }
 
-    if morceaux.scheme == "" and morceaux.netloc == "" and morceaux.path in routes_autorisees:
+    if (
+        morceaux.scheme == ""
+        and morceaux.netloc == ""
+        and morceaux.path in routes_autorisees
+    ):
         if morceaux.path == url_for("connexion"):
             parametres = parse_qs(morceaux.query)
             espace = parametres.get("espace", [""])[0]
@@ -341,6 +363,12 @@ def verifier_csrf():
         if not token or not token_recu or not secrets.compare_digest(
             token, token_recu
         ):
+            print(
+                "STC - ERREUR CSRF : formulaire bloqué :",
+                request.path,
+                flush=True
+            )
+
             if request.is_json or request.path.startswith("/api/"):
                 return jsonify({
                     "erreur": traduire("Jeton de sécurité invalide.")
@@ -508,17 +536,12 @@ def initialiser():
                         generate_password_hash(mot_de_passe)
                     ))
                     connexion_db.commit()
-                    flash(
-                        traduire("Super-administrateur créé."),
-                        "succes"
-                    )
+                    flash(traduire("Super-administrateur créé."), "succes")
                     return redirect(url_for("connexion"))
+
             except mysql.connector.IntegrityError:
                 connexion_db.rollback()
-                flash(
-                    traduire("Cet identifiant existe déjà."),
-                    "erreur"
-                )
+                flash(traduire("Cet identifiant existe déjà."), "erreur")
             finally:
                 connexion_db.close()
 
@@ -526,7 +549,7 @@ def initialiser():
 
 
 # =========================================================
-# CONNEXION UNIQUE UTILISATEUR / ADMINISTRATEUR
+# CONNEXION
 # =========================================================
 
 @app.route("/connexion", methods=["GET", "POST"])
@@ -559,7 +582,6 @@ def connexion():
             langue = session.get("langue", "fr")
             role = utilisateur["role"]
 
-            # Renouvellement de session après authentification.
             session.clear()
             session["langue"] = langue
             session["utilisateur_id"] = utilisateur["id"]
@@ -578,10 +600,6 @@ def connexion():
 
     return render_template("connexion.html")
 
-
-# =========================================================
-# ANCIENNE ROUTE DE CONNEXION UTILISATEUR (COMPATIBILITÉ)
-# =========================================================
 
 @app.route("/connexion-utilisateur")
 def connexion_utilisateur():
@@ -641,10 +659,7 @@ def inscription():
             """, (identifiant, email)).fetchone()
 
             if existant:
-                flash(
-                    traduire("Cet identifiant existe déjà."),
-                    "erreur"
-                )
+                flash(traduire("Cet identifiant existe déjà."), "erreur")
                 return render_template("inscription.html")
 
             connexion_db.execute("""
@@ -660,10 +675,7 @@ def inscription():
 
         except mysql.connector.IntegrityError:
             connexion_db.rollback()
-            flash(
-                traduire("Cet identifiant existe déjà."),
-                "erreur"
-            )
+            flash(traduire("Cet identifiant existe déjà."), "erreur")
             return render_template("inscription.html")
         finally:
             connexion_db.close()
@@ -678,39 +690,142 @@ def inscription():
 
 
 # =========================================================
-# MOT DE PASSE OUBLIÉ
+# MOT DE PASSE OUBLIÉ - ENVOI PAR SCRIPT GOOGLE
 # =========================================================
 
 @app.route("/mot-de-passe-oublie", methods=["GET", "POST"])
 def mot_de_passe_oublie():
+    print(
+        "STC - ROUTE MOT DE PASSE OUBLIÉ :",
+        request.method,
+        flush=True
+    )
+
     if request.method == "POST":
+        print("STC - FORMULAIRE REÇU", flush=True)
         email = request.form.get("email", "").strip().lower()
 
-        if email and len(email) <= 254:
+        print(
+            "STC - Adresse reçue :",
+            "présente" if email else "absente",
+            flush=True
+        )
+
+        connexion_db = None
+        jeton_hash = None
+
+        try:
+            if (
+                not email
+                or len(email) > 254
+                or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
+            ):
+                print("STC - Adresse e-mail vide ou invalide.", flush=True)
+                flash("Adresse e-mail invalide.", "erreur")
+                return render_template("mot_de_passe_oublie.html")
+
+            print("STC - Connexion à la base de données...", flush=True)
             connexion_db = obtenir_connexion()
-            try:
-                utilisateur = connexion_db.execute("""
-                    SELECT id FROM utilisateurs
-                    WHERE email = ? AND role = 'utilisateur'
-                """, (email,)).fetchone()
 
-                if utilisateur:
-                    jeton = secrets.token_urlsafe(32)
-                    jeton_hash = hashlib.sha256(
-                        jeton.encode("utf-8")
-                    ).hexdigest()
+            utilisateur = connexion_db.execute("""
+                SELECT id
+                FROM utilisateurs
+                WHERE email = ?
+                  AND role = 'utilisateur'
+            """, (email,)).fetchone()
 
+            # Ne pas révéler si l'adresse correspond à un compte.
+            if not utilisateur:
+                print(
+                    "STC - Aucun compte utilisateur correspondant à cette adresse.",
+                    flush=True
+                )
+            else:
+                print("STC - Compte utilisateur trouvé.", flush=True)
+
+                jeton = secrets.token_urlsafe(32)
+                jeton_hash = hashlib.sha256(
+                    jeton.encode("utf-8")
+                ).hexdigest()
+
+                connexion_db.execute("""
+                    UPDATE reinitialisations_mot_de_passe
+                    SET utilise = TRUE
+                    WHERE utilisateur_id = ?
+                      AND utilise = FALSE
+                """, (utilisateur["id"],))
+
+                connexion_db.execute("""
+                    INSERT INTO reinitialisations_mot_de_passe
+                    (
+                        utilisateur_id,
+                        jeton_hash,
+                        date_expiration,
+                        utilise
+                    )
+                    VALUES (
+                        ?,
+                        ?,
+                        DATE_ADD(NOW(), INTERVAL 30 MINUTE),
+                        FALSE
+                    )
+                """, (utilisateur["id"], jeton_hash))
+
+                connexion_db.commit()
+                print("STC - Jeton créé en base de données.", flush=True)
+
+                chemin_lien = url_for(
+                    "reinitialiser_mot_de_passe",
+                    jeton=jeton
+                )
+                if PUBLIC_BASE_URL:
+                    lien = PUBLIC_BASE_URL + chemin_lien
+                else:
+                    lien = url_for(
+                        "reinitialiser_mot_de_passe",
+                        jeton=jeton,
+                        _external=True
+                    )
+
+                envoyer_mail_reinitialisation(email, lien)
+
+                print("STC - EMAIL ENVOYÉ AVEC SUCCÈS.", flush=True)
+
+        except Exception as erreur:
+            if connexion_db:
+                try:
+                    connexion_db.rollback()
+                except Exception:
+                    pass
+
+            print(
+                "STC - ERREUR MOT DE PASSE OUBLIÉ :",
+                type(erreur).__name__,
+                str(erreur),
+                flush=True
+            )
+
+            # Si l'envoi échoue, supprimer le jeton créé pour éviter
+            # qu'un lien non reçu reste utilisable.
+            if connexion_db and jeton_hash:
+                try:
                     connexion_db.execute("""
-                        INSERT INTO reinitialisations_mot_de_passe
-                        (utilisateur_id, jeton_hash, date_expiration, utilise)
-                        VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 30 MINUTE), FALSE)
-                    """, (utilisateur["id"], jeton_hash))
+                        DELETE FROM reinitialisations_mot_de_passe
+                        WHERE jeton_hash = ?
+                    """, (jeton_hash,))
                     connexion_db.commit()
+                    print("STC - Jeton temporaire supprimé.", flush=True)
+                except Exception as erreur_suppression:
+                    connexion_db.rollback()
+                    print(
+                        "STC - ÉCHEC DU NETTOYAGE DU JETON :",
+                        type(erreur_suppression).__name__,
+                        str(erreur_suppression),
+                        flush=True
+                    )
 
-                    # Le jeton n'est pas envoyé par e-mail ici.
-                    # Configure un service SMTP avant de proposer une
-                    # réinitialisation réellement utilisable.
-            finally:
+        finally:
+            if connexion_db:
                 connexion_db.close()
 
         flash(
@@ -723,10 +838,95 @@ def mot_de_passe_oublie():
     return render_template("mot_de_passe_oublie.html")
 
 
+# RÉINITIALISATION DU MOT DE PASSE
+# =========================================================
+
+@app.route(
+    "/reinitialiser-mot-de-passe/<jeton>",
+    methods=["GET", "POST"]
+)
+def reinitialiser_mot_de_passe(jeton):
+
+    jeton_hash = hashlib.sha256(
+        jeton.encode("utf-8")
+    ).hexdigest()
+
+    if request.method == "POST":
+        mot_de_passe = request.form.get("mot_de_passe", "")
+        confirmation = request.form.get("confirmation", "")
+
+        if len(mot_de_passe) < 10:
+            flash(
+                "Le mot de passe doit contenir au moins 10 caractères.",
+                "erreur"
+            )
+            return render_template("reinitialiser_mot_de_passe.html")
+
+        if mot_de_passe != confirmation:
+            flash(
+                "Les mots de passe ne correspondent pas.",
+                "erreur"
+            )
+            return render_template("reinitialiser_mot_de_passe.html")
+
+        connexion_db = obtenir_connexion()
+
+        try:
+            connexion_db.execute("START TRANSACTION")
+
+            demande = connexion_db.execute("""
+                SELECT id, utilisateur_id
+                FROM reinitialisations_mot_de_passe
+                WHERE jeton_hash = ?
+                  AND utilise = FALSE
+                  AND date_expiration > NOW()
+                FOR UPDATE
+            """, (jeton_hash,)).fetchone()
+
+            if not demande:
+                connexion_db.rollback()
+                flash(
+                    "Ce lien est invalide ou a expiré.",
+                    "erreur"
+                )
+                return redirect(url_for("mot_de_passe_oublie"))
+
+            connexion_db.execute("""
+                UPDATE utilisateurs
+                SET mot_de_passe = ?
+                WHERE id = ?
+            """, (
+                generate_password_hash(mot_de_passe),
+                demande["utilisateur_id"]
+            ))
+
+            connexion_db.execute("""
+                UPDATE reinitialisations_mot_de_passe
+                SET utilise = TRUE
+                WHERE id = ?
+            """, (demande["id"],))
+
+            connexion_db.commit()
+
+            flash(
+                "Votre mot de passe a été modifié.",
+                "succes"
+            )
+            return redirect(url_for("connexion"))
+
+        except Exception:
+            connexion_db.rollback()
+            raise
+
+        finally:
+            connexion_db.close()
+
+    return render_template("reinitialiser_mot_de_passe.html")
+
+
 # =========================================================
 # ESPACE UTILISATEUR
 # =========================================================
-
 
 @app.route("/utilisateur")
 @connexion_requise
@@ -734,46 +934,24 @@ def utilisateur():
     if session.get("role") != "utilisateur":
         return redirect(url_for("admin"))
 
-    connexion = obtenir_connexion()
-
+    connexion_db = obtenir_connexion()
     try:
-        # Récupérer les informations de l'utilisateur connecté
-        resultat = connexion.execute(
-            """
+        utilisateur_connecte = connexion_db.execute("""
             SELECT id, identifiant, email
             FROM utilisateurs
             WHERE id = ?
-            """,
-            (session["utilisateur_id"],)
-        )
-
-        utilisateur_connecte = resultat.fetchone()
+        """, (session["utilisateur_id"],)).fetchone()
 
         if not utilisateur_connecte:
             session.clear()
             return redirect(url_for("connexion"))
 
-        # Récupérer uniquement les tickets de cet utilisateur
-        resultat_tickets = connexion.execute(
-            """
-            SELECT *
-            FROM tickets
-            WHERE utilisateur_id = ?
-            ORDER BY id DESC
-            """,
-            (session["utilisateur_id"],)
-        )
-
-        tickets = resultat_tickets.fetchall()
-
         return render_template(
             "utilisateur.html",
-            utilisateur=utilisateur_connecte,
-            tickets=tickets
+            utilisateur=utilisateur_connecte
         )
-
     finally:
-        connexion.close()
+        connexion_db.close()
 
 
 # =========================================================
@@ -806,6 +984,7 @@ def admin():
 
 def valider_ticket(donnees):
     erreurs = {}
+
     if not isinstance(donnees, dict):
         return None, {"general": traduire("Données invalides.")}
 
@@ -838,6 +1017,7 @@ def valider_ticket(donnees):
 
     if isinstance(categorie, str):
         categorie = categorie.strip().lower()
+
     if categorie not in CATEGORIES:
         erreurs["categorie"] = traduire("La catégorie est invalide.")
 
@@ -871,6 +1051,7 @@ def obtenir_tickets():
         """).fetchall()
     finally:
         connexion_db.close()
+
     return jsonify([dict(ticket) for ticket in tickets]), 200
 
 
@@ -884,6 +1065,7 @@ def creer_ticket():
 
     donnees = request.get_json(silent=True)
     ticket, erreurs = valider_ticket(donnees)
+
     if erreurs:
         return jsonify({"erreurs": erreurs}), 400
 
@@ -903,12 +1085,14 @@ def creer_ticket():
             ticket["priorite"],
             datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         ))
+
         connexion_db.commit()
 
         nouveau_ticket = connexion_db.execute(
             "SELECT * FROM tickets WHERE id = ?",
             (curseur.lastrowid,)
         ).fetchone()
+
         resultat = dict(nouveau_ticket)
     finally:
         connexion_db.close()
@@ -920,12 +1104,14 @@ def creer_ticket():
 @admin_requis
 def modifier_ticket(ticket_id):
     donnees = request.get_json(silent=True)
+
     if not isinstance(donnees, dict):
         return jsonify({
             "erreur": traduire("Données invalides.")
         }), 400
 
     nouveau_statut = donnees.get("statut")
+
     if nouveau_statut not in STATUTS:
         return jsonify({
             "erreur": traduire("Statut invalide.")
@@ -938,6 +1124,7 @@ def modifier_ticket(ticket_id):
             SET statut = ?
             WHERE id = ?
         """, (nouveau_statut, ticket_id))
+
         connexion_db.commit()
 
         if curseur.rowcount == 0:
@@ -949,6 +1136,7 @@ def modifier_ticket(ticket_id):
             "SELECT * FROM tickets WHERE id = ?",
             (ticket_id,)
         ).fetchone()
+
         resultat = dict(ticket)
     finally:
         connexion_db.close()
@@ -1007,6 +1195,7 @@ def obtenir_admins():
         """).fetchall()
     finally:
         connexion_db.close()
+
     return jsonify([dict(admin) for admin in admins]), 200
 
 
@@ -1014,6 +1203,7 @@ def obtenir_admins():
 @super_admin_requis
 def creer_admin():
     donnees = request.get_json(silent=True)
+
     if not isinstance(donnees, dict):
         return jsonify({
             "erreur": traduire("Données JSON invalides.")
@@ -1028,6 +1218,7 @@ def creer_admin():
         }), 400
 
     identifiant = identifiant.strip()
+
     if len(identifiant) > 50:
         return jsonify({
             "erreur": traduire("Identifiant trop long.")
@@ -1050,12 +1241,15 @@ def creer_admin():
             identifiant,
             generate_password_hash(mot_de_passe)
         ))
+
         connexion_db.commit()
+
     except mysql.connector.IntegrityError:
         connexion_db.rollback()
         return jsonify({
             "erreur": traduire("Cet identifiant existe déjà.")
         }), 400
+
     finally:
         connexion_db.close()
 
@@ -1072,6 +1266,7 @@ def creer_admin():
 @admin_requis
 def changer_mot_de_passe():
     donnees = request.get_json(silent=True)
+
     if not isinstance(donnees, dict):
         return jsonify({
             "erreur": traduire("Données invalides.")
@@ -1125,7 +1320,9 @@ def changer_mot_de_passe():
             generate_password_hash(nouveau),
             session["utilisateur_id"]
         ))
+
         connexion_db.commit()
+
     finally:
         connexion_db.close()
 
@@ -1172,12 +1369,14 @@ def supprimer_admin(admin_id):
             DELETE FROM utilisateurs
             WHERE id = ? AND role = 'admin'
         """, (admin_id,))
+
         connexion_db.commit()
 
         if curseur.rowcount == 0:
             return jsonify({
                 "erreur": traduire("La suppression a échoué.")
             }), 404
+
     finally:
         connexion_db.close()
 
@@ -1193,7 +1392,8 @@ def supprimer_admin(admin_id):
 # =========================================================
 
 if __name__ == "__main__":
-    print("STC démarre sur http://127.0.0.1:5000")
+    print("STC démarre sur http://127.0.0.1:5000", flush=True)
+
     app.run(
         host="127.0.0.1",
         port=5000,

@@ -1,187 +1,145 @@
-
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ langue_actuelle | default('fr') }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <title>Mon espace | STC</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
-
-    <style>
-        .user-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            flex-wrap: wrap;
-            margin-bottom: 25px;
-        }
-
-        .btn-deconnexion {
-            display: inline-block;
-            background-color: #dc3545;
-            color: white;
-            border: none;
-            padding: 12px 20px;
-            border-radius: 7px;
-            cursor: pointer;
-            font-size: 15px;
-            font-weight: bold;
-            text-decoration: none;
-            transition: background-color 0.3s;
-        }
-
-        .btn-deconnexion:hover {
-            background-color: #b02a37;
-        }
-
-        .profile-information {
-            padding: 15px;
-            margin: 20px 0;
-            border-radius: 8px;
-        }
-
-        .ticket-card {
-            padding: 18px;
-            margin: 15px 0;
-            border-radius: 8px;
-            border: 1px solid #334155;
-            text-align: left;
-        }
-
-        .ticket-card h3 {
-            margin-top: 0;
-        }
-
-        .empty-state {
-            padding: 20px;
-            text-align: center;
-        }
-
-        .logout-bottom {
-            margin-top: 30px;
-            text-align: center;
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STC - {{ tr("Signaler un problème") }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-
 <body>
+<header>
+    <div class="header-content">
+        <div class="logo">
+            <img src="{{ url_for('static', filename='logo-stc.png') }}" alt="STC">
+        </div>
+        <div class="identite">
+            <h1>STC <span>Support Ticket Center</span></h1>
+            <p>{{ tr("Votre support informatique, simplifié.") }}</p>
+            <p>{{ tr("Bienvenue") }}, {{ utilisateur["identifiant"] }}</p>
+        </div>
+        <div class="actions-header">
+            <form method="POST" action="{{ url_for('changer_langue') }}" class="language-selector">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="destination" value="{{ url_for('utilisateur') }}">
+                <label for="langue" class="sr-only">{{ tr("Choisir la langue") }}</label>
+                <select name="langue" id="langue" onchange="this.form.submit()">
+                    <option value="fr" {% if langue_actuelle == 'fr' %}selected{% endif %}>Français</option>
+                    <option value="en" {% if langue_actuelle == 'en' %}selected{% endif %}>English</option>
+                    <option value="es" {% if langue_actuelle == 'es' %}selected{% endif %}>Español</option>
+                </select>
+                <noscript><button type="submit">{{ tr("Changer la langue") }}</button></noscript>
+            </form>
+            <form method="POST" action="{{ url_for('deconnexion') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-deconnexion">{{ tr("Déconnexion") }}</button>
+            </form>
+        </div>
+    </div>
+</header>
 
-    <main class="auth-container">
+<main>
+    <section>
+        <h2>{{ tr("Signaler un problème") }}</h2>
+        <p class="description-section">{{ tr("Remplissez ce formulaire pour signaler un incident informatique.") }}</p>
 
-        <section class="auth-card auth-card-large">
+        <form id="ticketForm">
+            <label for="titre">{{ tr("Titre du problème") }}</label>
+            <input type="text" id="titre" name="titre" maxlength="100" required>
 
-            <!-- EN-TÊTE -->
-            <header class="user-header">
+            <label for="email">{{ tr("Adresse e-mail") }}</label>
+            <input type="email" id="email" name="email" maxlength="254"
+                   value="{{ utilisateur['email'] }}" autocomplete="email" required>
 
-                <div class="auth-logo">
-                    STC
-                </div>
+            <label for="description">{{ tr("Description") }}</label>
+            <textarea id="description" name="description" required></textarea>
 
-                <!-- BOUTON DE DÉCONNEXION -->
-                <form method="POST"
-                      action="{{ url_for('deconnexion') }}">
+            <label for="categorie">{{ tr("Catégorie") }}</label>
+            <select id="categorie" name="categorie" required>
+                <option value="poste">{{ tr("Poste informatique") }}</option>
+                <option value="réseau">{{ tr("Réseau") }}</option>
+                <option value="logiciel">{{ tr("Logiciel") }}</option>
+                <option value="imprimante">{{ tr("Imprimante") }}</option>
+                <option value="messagerie">{{ tr("Messagerie") }}</option>
+                <option value="téléphonie">{{ tr("Téléphonie") }}</option>
+                <option value="périphériques">{{ tr("Périphériques") }}</option>
+                <option value="sécurité informatique">{{ tr("Sécurité informatique") }}</option>
+                <option value="comptes et accès">{{ tr("Comptes et accès") }}</option>
+                <option value="serveur">{{ tr("Serveur") }}</option>
+                <option value="sauvegarde">{{ tr("Sauvegarde") }}</option>
+                <option value="autre">{{ tr("Autre") }}</option>
+            </select>
 
-                    <input type="hidden"
-                           name="csrf_token"
-                           value="{{ csrf_token }}">
+            <label for="priorite">{{ tr("Priorité") }}</label>
+            <select id="priorite" name="priorite" required>
+                <option value="basse">{{ tr("Basse") }}</option>
+                <option value="normale" selected>{{ tr("Normale") }}</option>
+                <option value="haute">{{ tr("Haute") }}</option>
+            </select>
 
-                    <button type="submit"
-                            class="btn-deconnexion">
-                        ↪ Déconnexion
-                    </button>
+            <button type="submit" class="bouton-creer">{{ tr("Créer le ticket") }}</button>
+        </form>
+        <p id="message" aria-live="polite"></p>
+    </section>
+</main>
 
-                </form>
+<footer>
+    STC — Support Ticket Center · {{ tr("Votre support informatique, simplifié.") }}
+</footer>
 
-            </header>
+<script>
+const csrfToken = {{ csrf_token | tojson }};
+const messages = {
+    success: {{ tr("Ticket créé avec succès !") | tojson }},
+    error: {{ tr("Erreur de connexion au serveur.") | tojson }}
+};
 
-            <h1>Mon espace personnel</h1>
+document.getElementById("ticketForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const message = document.getElementById("message");
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    message.textContent = "";
 
-            <!-- INFORMATIONS UTILISATEUR -->
-            <div class="profile-information">
+    const data = {
+        titre: document.getElementById("titre").value,
+        email: document.getElementById("email").value,
+        description: document.getElementById("description").value,
+        categorie: document.getElementById("categorie").value,
+        priorite: document.getElementById("priorite").value
+    };
 
-                <p>
-                    <strong>Identifiant :</strong>
-                    {{ utilisateur.identifiant }}
-                </p>
+    try {
+        const response = await fetch("{{ url_for('creer_ticket') }}", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": csrfToken
+            },
+            body: JSON.stringify(data)
+        });
+        const result = await response.json();
 
-                <p>
-                    <strong>E-mail :</strong>
-                    {{ utilisateur.email }}
-                </p>
+        if (!response.ok) {
+            const errors = result.erreurs
+                ? Object.values(result.erreurs).join(" ")
+                : (result.erreur || messages.error);
+            message.textContent = errors;
+            message.className = "message-erreur";
+            return;
+        }
 
-            </div>
-
-            <!-- HISTORIQUE DES TICKETS -->
-            <h2>Mes tickets</h2>
-
-            {% if tickets %}
-
-                {% for ticket in tickets %}
-
-                    <article class="ticket-card">
-
-                        <h3>{{ ticket.titre }}</h3>
-
-                        <p>{{ ticket.description }}</p>
-
-                        <p>
-                            <strong>Catégorie :</strong>
-                            {{ ticket.categorie }}
-                        </p>
-
-                        <p>
-                            <strong>Priorité :</strong>
-                            {{ ticket.priorite }}
-                        </p>
-
-                        <p>
-                            <strong>Statut :</strong>
-                            {{ ticket.statut }}
-                        </p>
-
-                        <p>
-                            <strong>Date :</strong>
-                            {{ ticket.date_creation }}
-                        </p>
-
-                    </article>
-
-                {% endfor %}
-
-            {% else %}
-
-                <p class="empty-state">
-                    Aucun ticket associé à votre compte.
-                </p>
-
-            {% endif %}
-
-            <!-- DEUXIÈME BOUTON DE DÉCONNEXION -->
-            <div class="logout-bottom">
-
-                <form method="POST"
-                      action="{{ url_for('deconnexion') }}">
-
-                    <input type="hidden"
-                           name="csrf_token"
-                           value="{{ csrf_token }}">
-
-                    <button type="submit"
-                            class="btn-deconnexion">
-                        ↪ Se déconnecter
-                    </button>
-
-                </form>
-
-            </div>
-
-        </section>
-
-    </main>
-
+        message.textContent = messages.success;
+        message.className = "message-succes";
+        form.reset();
+        document.getElementById("email").value = {{ utilisateur["email"] | tojson }};
+    } catch (error) {
+        message.textContent = messages.error;
+        message.className = "message-erreur";
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
 </body>
 </html>

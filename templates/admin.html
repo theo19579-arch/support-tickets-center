@@ -11,7 +11,6 @@
 
     <script>
         window.STC_LANGUE = {{ langue_actuelle | default('fr') | tojson }};
-        window.STC_TRADUCTIONS = {{ traductions | default({}) | tojson }};
     </script>
 
     <script src="{{ url_for('static', filename='admin.js') }}" defer></script>

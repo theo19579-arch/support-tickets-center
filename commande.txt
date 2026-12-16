@@ -1,3 +1,0 @@
-$env:MYSQL_PASSWORD = "MonMotDePasseAChanger123!" 
-$env:SECRET_KEY = "une-cle-secrete-longue-et-aleatoire"
-mdp : root
