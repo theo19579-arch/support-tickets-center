@@ -1,73 +1,48 @@
 <!DOCTYPE html>
-<html lang="{{ langue }}">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ traductions["Initialisation"] }} - IT Support</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Super-administrateur | STC</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+    <main class="auth-container">
+        <section class="auth-card">
+            <div class="auth-logo">
+                <img src="{{ url_for('static', filename='logo-stc.png') }}" alt="Logo Support Ticket Center">
+            </div>
+            <h1>Super-administrateur</h1>
+            <p>Créez le compte principal de l'application.</p>
 
-<header>
-    <div class="header-content">
-        <div class="logo">IT</div>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for categorie, message in messages %}
+                    <div class="message {{ categorie }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
 
-        <div>
-            <h1>IT Support</h1>
-            <p>{{ traductions["Création du super-administrateur"] }}</p>
-        </div>
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-        <form method="POST" action="{{ url_for('changer_langue') }}" class="language-selector">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <select name="langue" aria-label="Language" onchange="this.form.submit()">
-                <option value="fr" {% if langue == "fr" %}selected{% endif %}>Français</option>
-                <option value="en" {% if langue == "en" %}selected{% endif %}>English</option>
-                <option value="es" {% if langue == "es" %}selected{% endif %}>Español</option>
-            </select>
-        </form>
-    </div>
-</header>
+                <label for="identifiant">Identifiant</label>
+                <input type="text" id="identifiant" name="identifiant"
+                       maxlength="50" autocomplete="username" required>
 
-<main>
-    <section>
-        <h2>{{ traductions["Créer le super-administrateur"] }}</h2>
+                <label for="mot_de_passe">Mot de passe (10 caractères minimum)</label>
+                <input type="password" id="mot_de_passe" name="mot_de_passe"
+                       minlength="10" autocomplete="new-password" required>
 
-        {% for categorie, texte in get_flashed_messages(with_categories=true) %}
-            <p class="message-{{ categorie }}" role="alert">
-                {{ traductions.get(texte, texte) }}
-            </p>
-        {% endfor %}
+                <label for="confirmation">Confirmer le mot de passe</label>
+                <input type="password" id="confirmation" name="confirmation"
+                       minlength="10" autocomplete="new-password" required>
 
-        <form method="POST">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit">Créer le compte</button>
+            </form>
 
-            <label for="identifiant">{{ traductions["Identifiant"] }}</label>
-            <input id="identifiant" name="identifiant" required>
-
-            <label for="mot_de_passe">{{ traductions["Mot de passe"] }}</label>
-            <input
-                id="mot_de_passe"
-                type="password"
-                name="mot_de_passe"
-                minlength="10"
-                required
-            >
-
-            <label for="confirmation">{{ traductions["Confirmer le mot de passe"] }}</label>
-            <input
-                id="confirmation"
-                type="password"
-                name="confirmation"
-                minlength="10"
-                required
-            >
-
-            <button type="submit" class="bouton-creer">
-                {{ traductions["Créer le super-administrateur"] }}
-            </button>
-        </form>
-    </section>
-</main>
-
+            <div class="auth-links">
+                <a href="{{ url_for('connexion') }}">Retour à la connexion</a>
+            </div>
+        </section>
+    </main>
 </body>
 </html>
