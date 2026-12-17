@@ -726,12 +726,24 @@ def mot_de_passe_oublie():
             print("STC - Connexion à la base de données...", flush=True)
             connexion_db = obtenir_connexion()
 
-            utilisateur = connexion_db.execute("""
-                SELECT id
-                FROM utilisateurs
-                WHERE email = ?
-                  AND role = 'utilisateur'
-            """, (email,)).fetchone()
+            # L'adresse du super-administrateur est définie sur Railway.
+            email_super_admin = os.environ.get(
+                "SUPER_ADMIN_EMAIL", ""
+            ).strip().lower()
+
+            if email_super_admin and email == email_super_admin:
+                utilisateur = connexion_db.execute("""
+                    SELECT id
+                    FROM utilisateurs
+                    WHERE role = 'super_admin'
+                """).fetchone()
+            else:
+                utilisateur = connexion_db.execute("""
+                    SELECT id
+                    FROM utilisateurs
+                    WHERE email = ?
+                      AND role = 'utilisateur'
+                """, (email,)).fetchone()
 
             # Ne pas révéler si l'adresse correspond à un compte.
             if not utilisateur:
