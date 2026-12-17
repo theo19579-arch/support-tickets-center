@@ -2,12 +2,6 @@ import json
 import os
 import urllib.request
 
-
-# =========================================================
-# TEXTES DU MAIL : modifie-les ici.
-# Garde {lien} : il sera remplacé par le lien de réinitialisation.
-# =========================================================
-
 MESSAGES = {
     "fr": {
         "sujet": "Réinitialisation de votre mot de passe STC",
@@ -21,7 +15,7 @@ Choisissez un nouveau mot de passe avec ce lien (valable 30 minutes) :
 
 Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.
 
-L'équipe Support STC""",
+L'équipe STC""",
     },
     "en": {
         "sujet": "Reset your STC password",
@@ -35,7 +29,7 @@ Choose a new password with this link (valid for 30 minutes):
 
 If you did not make this request, you can ignore this email.
 
-The STC Support team""",
+The STC team""",
     },
     "es": {
         "sujet": "Restablece tu contraseña de STC",
@@ -49,7 +43,7 @@ Elige una nueva contraseña con este enlace (válido durante 30 minutos):
 
 Si no has hecho esta solicitud, puedes ignorar este mensaje.
 
-El equipo de Soporte STC""",
+El equipo de STC""",
     },
 }
 
