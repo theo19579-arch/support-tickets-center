@@ -1,4 +1,3 @@
-
 from flask import (
     Flask, render_template, request, jsonify,
     redirect, url_for, session, flash
@@ -787,7 +786,9 @@ def mot_de_passe_oublie():
                         _external=True
                     )
 
-                envoyer_mail_reinitialisation(email, lien)
+                envoyer_mail_reinitialisation(
+                    email, lien, session.get("langue", "fr")
+                )
 
                 print("STC - EMAIL ENVOYÉ AVEC SUCCÈS.", flush=True)
 
