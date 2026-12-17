@@ -1,19 +1,46 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ langue_actuelle | default('fr') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Inscription | STC</title>
+
+    <title>
+        {% if langue_actuelle == "en" %}Sign Up | STC
+        {% elif langue_actuelle == "es" %}Registro | STC
+        {% else %}Inscription | STC{% endif %}
+    </title>
+
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
+
 <body>
     <main class="auth-container">
         <section class="auth-card">
+
             <div class="auth-logo">
-                <img src="{{ url_for('static', filename='logo-stc.png') }}" alt="Logo Support Ticket Center">
+                <img src="{{ url_for('static', filename='logo-stc.png') }}"
+                     alt="Logo Support Ticket Center">
             </div>
-            <h1>Créer un compte</h1>
-            <p>Inscrivez-vous pour accéder à votre espace personnel.</p>
+
+            <h1>
+                {% if langue_actuelle == "en" %}
+                    Create an account
+                {% elif langue_actuelle == "es" %}
+                    Crear una cuenta
+                {% else %}
+                    Créer un compte
+                {% endif %}
+            </h1>
+
+            <p>
+                {% if langue_actuelle == "en" %}
+                    Sign up to access your personal area.
+                {% elif langue_actuelle == "es" %}
+                    Regístrate para acceder a tu espacio personal.
+                {% else %}
+                    Inscrivez-vous pour accéder à votre espace personnel.
+                {% endif %}
+            </p>
 
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% for categorie, message in messages %}
@@ -24,30 +51,111 @@
             <form method="POST">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-                <label for="identifiant">Identifiant</label>
-                <input type="text" id="identifiant" name="identifiant"
-                       maxlength="50" autocomplete="username" required>
+                <label for="identifiant">
+                    {% if langue_actuelle == "en" %}Username
+                    {% elif langue_actuelle == "es" %}Nombre de usuario
+                    {% else %}Identifiant{% endif %}
+                </label>
 
-                <label for="email">Adresse e-mail</label>
-                <input type="email" id="email" name="email"
-                       maxlength="254" autocomplete="email" required>
+                <input type="text"
+                       id="identifiant"
+                       name="identifiant"
+                       maxlength="50"
+                       autocomplete="username"
+                       required>
 
-                <label for="mot_de_passe">Mot de passe</label>
-                <input type="password" id="mot_de_passe" name="mot_de_passe"
-                       minlength="10" autocomplete="new-password" required>
+                <label for="email">
+                    {% if langue_actuelle == "en" %}Email address
+                    {% elif langue_actuelle == "es" %}Dirección de correo electrónico
+                    {% else %}Adresse e-mail{% endif %}
+                </label>
 
-                <label for="confirmation">Confirmer le mot de passe</label>
-                <input type="password" id="confirmation" name="confirmation"
-                       minlength="10" autocomplete="new-password" required>
+                <input type="email"
+                       id="email"
+                       name="email"
+                       maxlength="254"
+                       autocomplete="email"
+                       required>
 
-                <button type="submit">Créer mon compte</button>
+                <label for="mot_de_passe">
+                    {% if langue_actuelle == "en" %}Password
+                    {% elif langue_actuelle == "es" %}Contraseña
+                    {% else %}Mot de passe{% endif %}
+                </label>
+
+                <input type="password"
+                       id="mot_de_passe"
+                       name="mot_de_passe"
+                       minlength="10"
+                       autocomplete="new-password"
+                       required>
+
+                <label for="confirmation">
+                    {% if langue_actuelle == "en" %}Confirm password
+                    {% elif langue_actuelle == "es" %}Confirmar contraseña
+                    {% else %}Confirmer le mot de passe{% endif %}
+                </label>
+
+                <input type="password"
+                       id="confirmation"
+                       name="confirmation"
+                       minlength="10"
+                       autocomplete="new-password"
+                       required>
+
+                <button type="submit">
+                    {% if langue_actuelle == "en" %}Create my account
+                    {% elif langue_actuelle == "es" %}Crear mi cuenta
+                    {% else %}Créer mon compte{% endif %}
+                </button>
             </form>
 
             <div class="auth-links">
                 <a href="{{ url_for('connexion_utilisateur') }}">
-                    Déjà inscrit ? Se connecter
+                    {% if langue_actuelle == "en" %}
+                        Already registered? Sign in
+                    {% elif langue_actuelle == "es" %}
+                        ¿Ya tienes una cuenta? Iniciar sesión
+                    {% else %}
+                        Déjà inscrit ? Se connecter
+                    {% endif %}
                 </a>
             </div>
+
+            <!-- Barre de séparation -->
+            <div class="auth-separator"></div>
+
+            <!-- Sélecteur de langue -->
+            <form method="POST" action="{{ url_for('changer_langue') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="destination"
+                       value="{{ request.full_path.rstrip('?') }}">
+
+                <label for="langue">
+                    Langue / Language / Idioma
+                </label>
+
+                <select name="langue" id="langue"
+                        onchange="this.form.submit()">
+
+                    <option value="fr"
+                        {% if langue_actuelle == "fr" %}selected{% endif %}>
+                        Français
+                    </option>
+
+                    <option value="en"
+                        {% if langue_actuelle == "en" %}selected{% endif %}>
+                        English
+                    </option>
+
+                    <option value="es"
+                        {% if langue_actuelle == "es" %}selected{% endif %}>
+                        Español
+                    </option>
+
+                </select>
+            </form>
+
         </section>
     </main>
 </body>
